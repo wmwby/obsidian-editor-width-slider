@@ -36,7 +36,23 @@ export default class EditorWidthSlider extends Plugin {
 		this.createSlider();
 
 		this.addSettingTab(new EditorWidthSliderSettingTab(this.app, this));
-
+		// Listen for layout changes
+		this.registerEvent(
+		  this.app.workspace.on('layout-change', () => {
+			  const activeFile = this.app.workspace.getActiveFile();
+			  if (activeFile) {
+				  this.updateEditorStyleYAML();
+			  }
+		  })
+		);
+		this.registerEvent(
+		  this.app.metadataCache.on("changed", (file) => {
+			  const metadata = this.app.metadataCache.getFileCache(file)?.frontmatter;
+			  if (metadata) {
+				  this.updateEditorStyleYAML();
+			  }
+		  })
+		);
 	}
 
 	// async onLoadFile(file: TFile) {
@@ -69,7 +85,9 @@ export default class EditorWidthSlider extends Plugin {
 			this.settings.sliderPercentage = value.toString();
 
 			this.saveSettings();
-			this.updateEditorStyle();
+			if (!this.checkIfYamlFrontmatterExists()){
+				this.updateEditorStyle();
+			}
 			sliderValueText.textContent = value.toString();
 			console.log('Slider value:', value);
 			// Perform any actions based on the slider value
@@ -115,6 +133,18 @@ export default class EditorWidthSlider extends Plugin {
 		// Append the slider to the status bar item
 		statusBarItemEl.appendChild(slider);
 		statusBarItemEl.appendChild(sliderValueText);
+	}
+	checkIfYamlFrontmatterExists(){
+		const file = this.app.workspace.getActiveFile();
+		const metadata = app.metadataCache.getFileCache(file);
+		if (metadata && metadata.frontmatter) {
+		  if (metadata.frontmatter["editor-width"]){
+			if (this.validateString(metadata.frontmatter["editor-width"])){
+			  return true;
+			}
+		  }
+		}
+		return false;
 	}
 	// ---------------------------- SLIDER -------------------------------------
 
